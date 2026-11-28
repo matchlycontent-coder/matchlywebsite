@@ -2,8 +2,8 @@
 // The bridge credentials and choice of backend remain server-only.
 export const config = {path:['/club-aanmelden','/club-aanmelden/*','/api/aanmelden/*']}
 
-const get = new Set(['/club-aanmelden','/club-aanmelden/betaling','/club-aanmelden/form.mjs','/club-aanmelden/form.css','/api/aanmelden/status'])
-const post = new Set(['/api/aanmelden/open','/api/aanmelden/opslaan','/api/aanmelden/beoordelen','/api/aanmelden/afronden'])
+const get = new Set(['/club-aanmelden','/club-aanmelden/betaling','/club-aanmelden/form.mjs','/club-aanmelden/form.css','/api/aanmelden/status','/api/aanmelden/catalogus'])
+const post = new Set(['/api/aanmelden/open','/api/aanmelden/clubzoeken','/api/aanmelden/opslaan','/api/aanmelden/beoordelen','/api/aanmelden/afronden'])
 const security = {'cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff',
  'x-robots-tag':'noindex, nofollow'}
 const localResponse=(status,message)=>new Response(message,{status,headers:{...security,'content-type':'text/plain; charset=utf-8'}})
