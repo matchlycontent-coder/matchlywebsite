@@ -37,7 +37,10 @@ export function createSignupWebsiteBridge({getEnv,fetchImpl=fetch}){
   if(source.origin!=='https://matchlyapp.nl'||source.search||
    req.method!==(get.has(path)?'GET':'POST'))return localResponse(404,'Niet gevonden.')
   const ref=getEnv('MATCHLY_CLUB_SIGNUP_PROJECT_REF'), secret=getEnv('MATCHLY_CLUB_SIGNUP_WEBSITE_BRIDGE')
-  if(!/^[a-z0-9]{20}$/.test(ref??'')||!/^[A-Za-z0-9_-]{43,128}$/.test(secret??''))
+  const host=getEnv('MATCHLY_CLUB_SIGNUP_HOST')
+  const useNetlify=host==='netlify'
+  if((host&&host!=='netlify'&&host!=='supabase')||
+   (!useNetlify&&!/^[a-z0-9]{20}$/.test(ref??''))||!/^[A-Za-z0-9_-]{43,128}$/.test(secret??''))
     return localResponse(503,'Aanmelden via deze link is tijdelijk niet beschikbaar. Ga terug naar Matt.')
   const h=new Headers({'x-matchly-website-bridge':secret,'x-matchly-canonical-origin':source.origin})
   const eligible=(req.headers.get('cookie')??'').split(';').map(v=>v.trim()).filter(v=>v.startsWith(ticket+'='))
@@ -58,7 +61,9 @@ export function createSignupWebsiteBridge({getEnv,fetchImpl=fetch}){
     if(!body)return localResponse(413,'De gegevens zijn te groot.')
     h.set('content-type',isAsset?type:'application/json');h.set('origin',source.origin)
    }
-   const upstream=await fetchImpl('https://'+ref+'.supabase.co/functions/v1/matchly-club-web-entry'+path,{
+   const target=useNetlify?'https://matchlyapp.nl/.netlify/functions/matchly-club-web-entry'+path:
+    'https://'+ref+'.supabase.co/functions/v1/matchly-club-web-entry'+path
+   const upstream=await fetchImpl(target,{
     method:req.method,headers:h,body,redirect:'manual',signal:AbortSignal.timeout(18000)
    })
    // No redirects, raw provider diagnostics or responses from unrelated gateways.
