@@ -58,7 +58,7 @@ export function createSignupWebsiteBridge({getEnv,fetchImpl=fetch}){
     if(!body)return localResponse(413,'De gegevens zijn te groot.')
     h.set('content-type',isAsset?type:'application/json');h.set('origin',source.origin)
    }
-   const target=source.origin+'/internal/club-aanmelden'+path
+   const target='https://matchly-club-admin.netlify.app/internal/club-aanmelden'+path
    const upstream=await fetchImpl(target,{
     method:req.method,headers:h,body,redirect:'manual',signal:AbortSignal.timeout(18000)
    })
