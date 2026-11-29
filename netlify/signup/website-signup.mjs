@@ -85,8 +85,18 @@ export function createWebsiteSignup({getEnv, readAsset, fetchImpl = fetch}) {
     serverOrigin: websiteOrigin,
     readApprovedSession: link.readApprovedSession,
     existingSamHandoff,
-    redeemExistingPromo: ({applicationId, reviewDigest}) =>
-      rpc('matchly_redeem_existing_signup_promo', {p_application: applicationId, p_review: reviewDigest}),
+    async redeemExistingPromo({applicationId, reviewDigest}) {
+      const activation = await rpc('matchly_redeem_existing_signup_promo', {
+        p_application: applicationId, p_review: reviewDigest,
+      })
+      if (activation?.kind !== 'promo_activated' || !Number.isSafeInteger(activation.clubId)) return null
+      const confirmation = await supabase('/functions/v1/onboarding-controller', {
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({source: 'reviewed_web_completion', clubId: activation.clubId, paymentId: null}),
+      })
+      if (confirmation.status !== 204) throw new Error('signup_confirmation_pending')
+      return activation
+    },
   })
   const product = {
     readFormSession,
