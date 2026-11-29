@@ -260,7 +260,7 @@
     return res.json();
   }
 
-  function attachHandlers(flashCallback) {
+  function attachHandlers(flashCallback, clubName) {
     document.querySelectorAll('button[data-action]').forEach(function (btn) {
       btn.addEventListener('click', async function () {
         btn.disabled = true;
@@ -330,10 +330,11 @@
       });
     }
 
-    // NIEUW: schema-upload -- bestand naar Cloudinary, dan laten uitlezen (parse_schedule), dan
-    // de herkende wedstrijden tonen ter controle voordat ze echt worden toegevoegd.
     var scheduleForm = document.getElementById('uploadScheduleForm');
     var parsedFixtures = [];
+    var matchTypeLabels = {
+      competitie: 'Competitie', beker: 'Beker', oefen: 'Oefen', promotie: 'Promotie/degradatie'
+    };
     if (scheduleForm) scheduleForm.addEventListener('submit', async function (e) {
       e.preventDefault();
       var fileInput = document.getElementById('scheduleInput');
@@ -342,10 +343,21 @@
       var previewEl = document.getElementById('scheduleParsePreview');
       if (!fileInput.files.length) return;
       var file = fileInput.files[0];
-      var isPdf = file.type === 'application/pdf';
+      var isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
       btn.disabled = true; btn.textContent = 'Bezig met uitlezen...';
+      parsedFixtures = [];
       previewEl.innerHTML = '';
       try {
+        if (isPdf) {
+          var localFixtures = await import('/assets/beheer-programma.mjs')
+            .then(function (programme) { return programme.readSchedulePdf(file, clubName); })
+            .catch(function () { return null; });
+          if (localFixtures && localFixtures.length) {
+            parsedFixtures = localFixtures;
+            renderSchedulePreview();
+            return;
+          }
+        }
         var fd = new FormData();
         fd.append('file', file);
         fd.append('upload_preset', 'matchly_design');
@@ -353,36 +365,42 @@
         var data = await res.json();
         if (!data.secure_url) throw new Error('upload mislukt');
         var parseResult = await postAction({ action: 'parse_schedule', image_url: data.secure_url, media_type: isPdf ? 'pdf' : 'image' });
-        if (!parseResult.ok) { alert(parseResult.message || 'Ik kon er geen wedstrijden uit halen.'); btn.disabled = false; btn.textContent = 'Uitlezen'; return; }
+        if (!parseResult.ok || !parseResult.fixtures || !parseResult.fixtures.length) {
+          throw new Error(parseResult.message || 'Ik kon er geen wedstrijden uit halen.');
+        }
         parsedFixtures = parseResult.fixtures || [];
         renderSchedulePreview();
       } catch (err) {
-        alert('Uitlezen mislukt, probeer het nog eens.');
+        previewEl.textContent = 'Het schema kon niet worden uitgelezen. Controleer het bestand en probeer opnieuw.';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Uitlezen';
       }
-      btn.disabled = false; btn.textContent = 'Uitlezen';
     });
 
     function renderSchedulePreview() {
       var previewEl = document.getElementById('scheduleParsePreview');
       if (!previewEl) return;
       if (!parsedFixtures.length) { previewEl.innerHTML = ''; return; }
+      var needsMatchType = parsedFixtures.some(function (f) { return !Object.hasOwn(matchTypeLabels, f.match_type); });
       var rows = parsedFixtures.map(function (f, i) {
+        var matchTypeLabel = Object.hasOwn(matchTypeLabels, f.match_type) ? matchTypeLabels[f.match_type] : '';
         return '<div class="row"><div>' +
           '<div class="name">' + (f.thuis_of_uit === 'uit' ? 'Uit' : 'Thuis') + ' tegen ' + escapeHtml(f.opponent || '?') + '</div>' +
-          '<div class="meta">' + escapeHtml(f.date || '') + ' ' + escapeHtml(f.time || '') + '</div>' +
+          '<div class="meta">' + escapeHtml(f.date || '') + ' ' + escapeHtml(f.time || '') +
+            (matchTypeLabel ? ' · ' + escapeHtml(matchTypeLabel) : '') + '</div>' +
           '</div><button type="button" class="btn-danger btn-sm" data-preview-remove="' + i + '">Verwijder</button></div>';
       }).join('');
       previewEl.innerHTML =
         '<div style="margin-top:14px;padding-top:14px;border-top:1px solid #f0f0f0;">' +
         '<strong>' + parsedFixtures.length + ' herkende wedstrijd' + (parsedFixtures.length === 1 ? '' : 'en') + ' -- controleer voor je bevestigt:</strong>' +
         '<div style="margin-top:8px;">' + rows + '</div>' +
-        '<label>Type (geldt voor alle herkende wedstrijden)</label>' +
+        (needsMatchType ? '<label>Type voor wedstrijden zonder herkend type</label>' +
         '<div class="radio-group" style="flex-wrap:wrap;">' +
         '<label><input type="radio" name="preview_match_type" value="competitie" checked> Competitie</label>' +
         '<label><input type="radio" name="preview_match_type" value="beker"> Beker</label>' +
         '<label><input type="radio" name="preview_match_type" value="oefen"> Oefen</label>' +
         '<label><input type="radio" name="preview_match_type" value="promotie"> Promotie/degradatie</label>' +
-        '</div>' +
+        '</div>' : '') +
         '<button type="button" class="btn-primary" id="confirmScheduleBtn" style="margin-top:14px;width:100%;">' + parsedFixtures.length + ' wedstrijd' + (parsedFixtures.length === 1 ? '' : 'en') + ' toevoegen</button>' +
         '</div>';
 
@@ -480,7 +498,7 @@
       else if (tab === 'fotos') bodyHtml = renderFotos(result.data.photos, result.cloud_name);
 
       renderShell(result.club, bodyHtml, flashHtml);
-      attachHandlers(function () {});
+      attachHandlers(function () {}, result.club.name);
     } catch (e) {
       app.innerHTML = '<div class="not-valid"><div><h2>Er ging iets mis \u26a0\ufe0f</h2><p>Probeer de pagina te verversen.</p></div></div>';
     }
