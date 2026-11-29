@@ -25,7 +25,7 @@ export function createWebsiteSignup({getEnv, readAsset, fetchImpl = fetch}) {
   const termsVersion = getEnv('MATCHLY_SIGNUP_TERMS_VERSION')
   const whatsappNumber = getEnv('MATCHLY_SIGNUP_MATT_NUMBER')
   if (!/^[A-Za-z0-9_-]{43,128}$/.test(bridgeSecret ?? '') || !serviceKey || !key || !secret ||
-      !termsVersion || !/^[1-9][0-9]{7,14}$/.test(whatsappNumber ?? '')) return closed
+      !termsVersion?.trim() || termsVersion.length > 40 || !/^[1-9][0-9]{7,14}$/.test(whatsappNumber ?? '')) return closed
 
   async function supabase(path, {method = 'POST', body, headers = {}} = {}) {
     return fetchImpl(projectUrl + path, {
@@ -44,10 +44,11 @@ export function createWebsiteSignup({getEnv, readAsset, fetchImpl = fetch}) {
   }
   const storage = {
     from() {
-      const path = key => '/storage/v1/object/' + bucket + '/' + key.split('/').map(encodeURIComponent).join('/')
+      const path = (key, prefix = '') =>
+        '/storage/v1/object/' + prefix + bucket + '/' + key.split('/').map(encodeURIComponent).join('/')
       return {
         async download(key) {
-          const response = await supabase(path(key), {method: 'GET'})
+          const response = await supabase(path(key, 'authenticated/'), {method: 'GET'})
           return response.ok ? {data: await response.blob()} : {error: true}
         },
         async upload(key, bytes, {contentType}) {
