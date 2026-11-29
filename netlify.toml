@@ -1,9 +1,0 @@
-[functions.matchly-club-web-entry]
-node_bundler = "esbuild"
-included_files = [
-  "netlify/signup/aanmelden.css",
-  "netlify/signup/club-web-*.mjs",
-  "node_modules/pdfjs-dist/build/pdf.mjs",
-  "node_modules/pdfjs-dist/build/pdf.worker.mjs",
-  "node_modules/pdfjs-dist/LICENSE"
-]
