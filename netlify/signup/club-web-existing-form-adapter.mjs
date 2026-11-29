@@ -41,6 +41,7 @@ export function createExistingClubFormAdapter({renderer,reviewStore,offerStore,c
    if(await channelRouter.isExclusive(id)!==true)return null
    const projection={club:d.club,team:d.team,email:a.terms.confirmedEmail,colors:d.colors,
     planId:o.id,cycle:o.cycle,amountCents:o.cents,promotion:o.cycle==='promo_free'?'promo_free':'none',
+    ...(o.cycle==='promo_free'?{promoApprovalId:o.promoApprovalId}:{}),
     rooms:{club:locked({name:d.club,colors:d.colors}),team:locked({name:d.team}),
      locatie:locked(venue),sponsors:locked({items:d.sponsors}),programma:locked({items:d.program}),
      fotos:locked({items:d.photos}),samenvatting:locked({reviewDigest:a.digest})}}
