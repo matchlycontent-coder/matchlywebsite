@@ -1,7 +1,0 @@
-{
-  "name": "matchlywebsite",
-  "private": true,
-  "type": "module",
-  "scripts": {"test": "node --test"},
-  "dependencies": {"pdfjs-dist": "5.4.624"}
-}
