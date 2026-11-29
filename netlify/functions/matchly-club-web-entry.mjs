@@ -33,5 +33,13 @@ export default function signupEntry(req) {
   }
   if (!process.env.MATCHLY_SIGNUP_TERMS_VERSION?.trim()) missing.push('terms_version')
   if (!/^[1-9][0-9]{7,14}$/.test(process.env.MATCHLY_SIGNUP_MATT_NUMBER ?? '')) missing.push('matt_number')
-  return Response.json({ready: missing.length === 0, missing}, {headers})
+  return Response.json({
+    ready: missing.length === 0,
+    missing,
+    existingRuntime: {
+      supabase: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()),
+      cloudinary: Boolean(process.env.CLOUDINARY_URL?.trim() ||
+        (process.env.CLOUDINARY_API_KEY?.trim() && process.env.CLOUDINARY_API_SECRET?.trim())),
+    },
+  }, {headers})
 }
