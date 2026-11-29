@@ -1,0 +1,13 @@
+[build]
+  command = '''
+    set -e
+    beheer_pdf_dir=$(mktemp -d)
+    trap 'rm -rf "$beheer_pdf_dir"' EXIT
+    cp netlify/beheer-pdf/package*.json "$beheer_pdf_dir/"
+    npm ci --prefix "$beheer_pdf_dir" --omit=optional --ignore-scripts
+    mkdir -p assets/beheer-pdf
+    cp "$beheer_pdf_dir"/node_modules/pdfjs-dist/legacy/build/pdf.min.mjs \
+       "$beheer_pdf_dir"/node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs \
+       "$beheer_pdf_dir"/node_modules/pdfjs-dist/LICENSE assets/beheer-pdf/
+  '''
+  publish = "."
